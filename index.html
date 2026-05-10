@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GrowTracker Pro</title>
+    <style>
+        :root { --primary: #2e7d32; --accent: #fbc02d; --bg: #f1f8e9; --text: #1b5e20; --tip-bg: #e3f2fd; --tip-text: #0d47a1; --alert: #d32f2f; }
+        body { font-family: -apple-system, system-ui; background: var(--bg); color: var(--text); margin: 0; padding: 15px; padding-bottom: 50px; }
+        .header-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        h2 { margin: 0; color: var(--primary); font-size: 22px; }
+        .refresh-btn { width: auto; background: #fff; color: var(--primary); border: 2px solid var(--primary); padding: 5px 15px; font-size: 14px; border-radius: 20px; }
+        .card { background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        label { font-size: 12px; font-weight: bold; display: block; margin-top: 10px; }
+        input, select, textarea, button { width: 100%; padding: 12px; margin: 5px 0; border-radius: 8px; border: 1px solid #ddd; box-sizing: border-box; font-size: 16px; }
+        button { background: var(--primary); color: white; border: none; font-weight: bold; margin-top: 15px; cursor: pointer; }
+        .notify-btn { background: var(--accent); color: #333; margin-bottom: 20px; }
+        .strain-tip { background: var(--tip-bg); color: var(--tip-text); padding: 12px; border-radius: 8px; font-size: 13px; margin-top: 10px; display: none; border-left: 5px solid var(--tip-text); line-height: 1.4; }
+        .plant-item { border-left: 5px solid var(--primary); padding: 15px; margin-bottom: 15px; background: #fff; border-radius: 0 10px 10px 0; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .climax-alert { border-left: 5px solid var(--alert); background: #fff5f5; }
+        .delete-btn { background: var(--alert); width: auto; padding: 5px 10px; font-size: 12px; position: absolute; right: 10px; top: 10px; }
+        .badge { background: #e8f5e9; padding: 2px 8px; border-radius: 5px; font-weight: bold; color: var(--primary); }
+        .progress-container { background: #eee; border-radius: 10px; height: 10px; margin-top: 10px; overflow: hidden; }
+        .progress-bar { background: var(--primary); height: 100%; transition: width 0.3s; }
+        .days-left { font-size: 11px; font-weight: bold; color: var(--alert); margin-top: 5px; display: block; }
+        .alert-text { color: var(--alert); font-size: 12px; font-weight: bold; display: block; margin-top: 5px; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h2>🌿 GrowTracker Pro</h2>
+        <button class="refresh-btn" onclick="location.reload()">🔄 Refresh</button>
+    </div>
+
+    <button class="notify-btn" onclick="requestPermission()">🔔 Enable Climax Reminders</button>
+
+    <div class="card">
+        <strong>New Plant Entry</strong>
+        <input type="text" id="strain" placeholder="Strain Name (e.g. Blueberry)" oninput="checkStrain()">
+        <div id="strainTip" class="strain-tip"></div>
+        
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <label>Current Stage</label>
+                <select id="stage" onchange="updateNutrients()">
+                    <option value="Vegetative">Vegetative</option>
+                    <option value="Flowering">Flowering</option>
+                    <option value="Ripening">Ripening (Climax)</option>
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <label>Target pH</label>
+                <input type="number" id="ph" step="0.1" value="6.2">
+            </div>
+        </div>
+
+        <label>Nutrients / Notes</label>
+        <textarea id="notes"></textarea>
+        
+        <button onclick="addPlant()">Add to Garden</button>
+    </div>
+
+    <div id="plantList"></div>
+
+    <script>
+        const strainDB = {
+            "blueberry": { tip: "🫐 **Blueberry Auto:** Needs Magnesium. Keep humidity low late.", harvest: 65 },
+            "magnum": { tip: "🚀 **Magnum XL:** Heavy feeder, large size. Don't transplant.", harvest: 75 },
+            "jack": { tip: "⚔️ **Auto Jack x Critical:** Support heavy branches with stakes.", harvest: 70 },
+            "critical": { tip: "⚔️ **Auto Jack x Critical:** Support heavy branches with stakes.", harvest: 70 }
+        };
+
+        function requestPermission() {
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") {
+                    alert("Reminders Active! We'll notify you 14 days before harvest.");
+                }
+            });
+        }
+
+        function checkStrain() {
+            const input = document.getElementById('strain').value.toLowerCase();
+            const tipBox = document.getElementById('strainTip');
+            let match = null;
+            for (let key in strainDB) { if (input.includes(key)) match = strainDB[key]; }
+            if (match) { tipBox.innerHTML = match.tip; tipBox.style.display = "block"; } 
+            else { tipBox.style.display = "none"; }
+        }
+
+        function updateNutrients() {
+            const stage = document.getElementById('stage').value;
+            const notes = document.getElementById('notes');
+            if(stage === "Vegetative") notes.value = "Runtzyme: 1ml/L";
+            if(stage === "Flowering") notes.value = "Runtzyme: 1ml/L, PK Phite: 1ml/L, Wide Load: 1ml/L";
+            if(stage === "Ripening") notes.value = "Runtzyme: 1ml/L, PK Phite: 2ml/L, Wide Load: 2ml/L, Climax: 2ml/L";
+        }
+
+        let plants = JSON.parse(localStorage.getItem('growProData')) || [];
+
+        function renderPlants() {
+            const list = document.getElementById('plantList');
+            list.innerHTML = '';
+            plants.forEach((p, i) => {
+                const daysPast = Math.floor((new Date() - p.timestamp) / 86400000);
+                const daysRemaining = Math.max(0, p.totalCycle - daysPast);
+                const progress = Math.min(100, (daysPast / p.totalCycle) * 100);
+                const needsClimax = daysRemaining <= 14 && daysRemaining > 0;
+
+                if (needsClimax && Notification.permission === "granted") {
+                    new Notification("Climax Time!", { body: `${p.strain} is 14 days from harvest. Switch to Climax nutrients!` });
+                }
+
+                list.innerHTML += `<div class="plant-item ${needsClimax ? 'climax-alert' : ''}">
+                    <strong>${p.strain}</strong> <button class="delete-btn" onclick="deletePlant(${i})">Remove</button><br>
+                    <span class="badge">${p.stage}</span> Day: <span class="badge">${daysPast}</span> pH: <span class="badge">${p.ph}</span>
+                    
+                    <div class="progress-container"><div class="progress-bar" style="width: ${progress}%"></div></div>
+                    <span class="days-left">🏁 Approx. ${daysRemaining} days left</span>
+                    ${needsClimax ? '<span class="alert-text">⚠️ SWITCH TO CLIMAX NUTRIENTS ⚠️</span>' : ''}
+                    
+                    <p style="font-size:12px; margin-top:10px;"><strong>Feed:</strong> ${p.notes}</p>
+                </div>`;
+            });
+        }
+
+        function addPlant() {
+            const strainName = document.getElementById('strain').value;
+            if(!strainName) return alert("Enter strain name");
+            let totalCycle = 70;
+            for (let key in strainDB) { if (strainName.toLowerCase().includes(key)) totalCycle = strainDB[key].harvest; }
+
+            plants.push({
+                strain: strainName,
+                stage: document.getElementById('stage').value,
+                ph: document.getElementById('ph').value,
+                notes: document.getElementById('notes').value,
+                timestamp: new Date().getTime(),
+                totalCycle: totalCycle
+            });
+            localStorage.setItem('growProData', JSON.stringify(plants));
+            document.getElementById('strain').value = '';
+            renderPlants();
+        }
+
+        function deletePlant(i) {
+            if(confirm("Remove?")) { plants.splice(i, 1); localStorage.setItem('growProData', JSON.stringify(plants)); renderPlants(); }
+        }
+
+        renderPlants();
+        updateNutrients();
+    </script>
+</body>
+</html>
